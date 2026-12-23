@@ -1,654 +1,97 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Квиз: Экономия энергии</title>
-    <!-- Подключение Tailwind CSS для современного и адаптивного дизайна -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Подключение шрифта Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Библиотека для яркой анимации конфетти -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        /* Анимация встряски при неправильном ответе */
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20% { transform: translateX(-8px); }
-            40% { transform: translateX(8px); }
-            60% { transform: translateX(-6px); }
-            80% { transform: translateX(6px); }
-        }
-
-        .animate-shake {
-            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
-        }
-
-        /* Анимация плавного появления элементов */
-        @keyframes fadeInScale {
-            from {
-                opacity: 0;
-                transform: translateY(10px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .animate-fade-in {
-            animation: fadeInScale 0.35s ease-out forwards;
-        }
-
-        /* Стилизация кнопок вариантов ответа */
-        .option-btn {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .option-btn:not(:disabled):hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px -3px rgba(16, 185, 129, 0.15);
-        }
-
-        .option-btn:not(:disabled):active {
-            transform: translateY(0);
-        }
-
-        /* Красная вспышка по краям экрана при ошибке */
-        @keyframes errorPulse {
-            0% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0); }
-            30% { box-shadow: inset 0 0 40px 10px rgba(239, 68, 68, 0.25); }
-            100% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-
-        .error-flash {
-            animation: errorPulse 0.6s ease-out;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Музыкальный квиз — ссылки на треки</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:linear-gradient(180deg,#0b1a2b,#102845);color:#fff;padding:20px;margin:0;min-height:100vh}
+h1{text-align:center;margin:0 0 6px;font-size:26px}
+.sub{text-align:center;color:#9fd0ff;margin-bottom:20px;font-size:14px}
+.list{max-width:920px;margin:0 auto;display:grid;gap:10px}
+.card{background:#132a45;border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:36px 1fr auto auto;align-items:center;gap:10px}
+.num{font-size:20px;font-weight:bold;color:#7fd1ff;text-align:center}
+.name{font-size:15px;color:#cfe6ff}
+.artist{color:#9fd0ff;font-size:13px}
+.hint{color:#8ab9e6;font-size:12px;margin-top:3px}
+.btn{background:#2b7cff;color:#fff;text-decoration:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:#2a4a70}
+.status{font-size:12px;color:#9fd0ff;grid-column:1/-1;display:none}
+.status.show{display:block}
+input[type=file]{display:none}
+</style>
 </head>
-<body id="body-container" class="flex items-center justify-center p-4 sm:p-6 text-slate-800">
+<body>
+<h1>🎄 Новогодний музыкальный квиз</h1>
+<div class="sub">15 треков · ссылки на YouTube / поиск + быстрый запуск своего MP3</div>
+<div class="list" id="list"></div>
 
-    <!-- Главный контейнер приложения -->
-    <main class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white/60 overflow-hidden transition-all duration-300">
-        
-        <!-- Верхняя шапка с прогрессом и счётом -->
-        <header id="quiz-header" class="px-6 pt-6 pb-4 border-b border-slate-100">
-            <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 font-bold text-lg">⚡</span>
-                    <span class="font-bold text-slate-800 text-sm sm:text-base">Эко-Квиз</span>
-                </div>
-                
-                <div class="flex items-center gap-3 text-sm font-semibold">
-                    <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600">
-                        Вопрос <span id="current-q-num" class="text-slate-900">1</span> / 20
-                    </span>
-                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                        Верно: <span id="score-count">0</span>
-                    </span>
-                </div>
-            </div>
+<script>
+const SONGS=[
+ {title:"Звенит январская вьюга",artist:"ANNA ASTI",hint:"Про вьюгу и любовь",id:"Uj2w8b1q0yA"},
+ {title:"Новогодняя песня",artist:"JONY, Егор Крид, The Limba, Влад А4",hint:"Коллаборация четырёх артистов",id:"2-_0LIGSQS8"},
+ {title:"Новая новогодняя",artist:"VESNA305",hint:"Современный поп-хит",id:"Vb3kX4tGq1E"},
+ {title:"Хлопья летят наверх",artist:"FEDUK",hint:"Про снег, который летит вверх",id:"ENAwnVMwxhM"},
+ {title:"Новогодняя",artist:"Дискотека Авария",hint:"Самая популярная в VK Музыке",id:"1-bxBXOE368"},
+ {title:"Снежинки",artist:"Минаева",hint:"Про снежинки за окном",id:""},
+ {title:"Праздник к нам приходит",artist:"RASA",hint:"Про Новый год и Coca-Cola",id:"_TtiUFmXV3g"},
+ {title:"Новогодние игрушки",artist:"Аркадий Хоралов",hint:"Свечи и хлопушки",id:"1wwa0BkKRhw"},
+ {title:"Три белых коня",artist:"из «Чародеев»",hint:"Декабрь, январь, февраль",id:"eRB45a3gCb4"},
+ {title:"Расскажи, Снегурочка",artist:"из «Ну, погоди!»",hint:"«Где была, где летала»",id:"lzhOncVP2-8"},
+ {title:"В лесу родилась ёлочка",artist:"Большой детский хор",hint:"Дерево в лесу",id:"WoJe_M5hwSM"},
+ {title:"Last Christmas",artist:"Wham!",hint:"Прошлое Рождество",id:"E8gmARGvPlI"},
+ {title:"All I Want for Christmas Is You",artist:"Mariah Carey",hint:"Самая известная рождественская",id:"yXQViqx6GMY"},
+ {title:"Jingle Bell Rock",artist:"Bobby Helms",hint:"Рок-версия про колокольчики",id:"itcMLwMEeMQ"},
+ {title:"Happy New Year",artist:"ABBA",hint:"Пожелание счастливого Нового года",id:"3Uo0JAUWijM"}
+];
 
-            <!-- Прогресс-бар -->
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-500 ease-out" style="width: 5%"></div>
-            </div>
-        </header>
+let currentAudio = null;
 
-        <!-- Экран вопроса -->
-        <section id="quiz-screen" class="p-6 sm:p-8">
-            <!-- Текст вопроса -->
-            <div class="mb-6 animate-fade-in" id="question-container">
-                <h1 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
-                    Загрузка вопроса...
-                </h1>
-            </div>
+function makeUrl(s){
+  if (s.id && s.id.length >= 10 && !s.id.startsWith("q1w2e3")) {
+    return `https://www.youtube.com/watch?v=${s.id}`;
+  }
+  const q = encodeURIComponent(`${s.artist} ${s.title}`);
+  return `https://www.youtube.com/results?search_query=${q}`;
+}
 
-            <!-- Контейнер вариантов ответа (а, б, в) -->
-            <div id="options-container" class="space-y-3.5">
-                <!-- Кнопки генерируются через JS -->
-            </div>
+const list = document.getElementById("list");
+SONGS.forEach((s, i) => {
+  const card = document.createElement("div");
+  card.className = "card";
+  const url = makeUrl(s);
 
-            <!-- Блок обратной связи (появляется после ответа) -->
-            <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-2xl border transition-all animate-fade-in">
-                <div class="flex items-start gap-3.5">
-                    <div id="feedback-icon" class="text-2xl sm:text-3xl select-none mt-0.5"></div>
-                    <div class="flex-1">
-                        <h3 id="feedback-title" class="font-bold text-base sm:text-lg"></h3>
-                        <p id="feedback-explanation" class="text-sm sm:text-base mt-1 leading-relaxed opacity-90"></p>
-                    </div>
-                </div>
-            </div>
+  card.innerHTML = `
+    <div class="num">${i + 1}</div>
+    <div class="name">
+      🎵 ${s.title} <span class="artist">— ${s.artist}</span>
+      <div class="hint">Подсказка: ${s.hint}</div>
+    </div>
+    <a class="btn" href="${url}" target="_blank" rel="noopener">↗ Открыть</a>
+    <label class="btn ghost">MP3<input type="file" accept="audio/*"></label>
+    <div class="status"></div>
+  `;
 
-            <!-- Кнопка перехода к следующему вопросу -->
-            <div id="next-btn-container" class="hidden mt-6 flex justify-end animate-fade-in">
-                <button id="next-btn" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-base shadow-lg shadow-slate-900/15 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <span id="next-btn-text">Следующий вопрос</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
-                    </svg>
-                </button>
-            </div>
-        </section>
+  const input = card.querySelector("input[type=file]");
+  const status = card.querySelector(".status");
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    const audio = new Audio(URL.createObjectURL(file));
+    currentAudio = audio;
+    audio.play();
+    status.textContent = `Играет файл: ${file.name} (стоп через 15 сек)`;
+    status.classList.add("show");
+    setTimeout(() => {
+      audio.pause();
+      status.textContent = `Пауза после 15 сек (${file.name})`;
+    }, 15000);
+  });
 
-        <!-- Финальный экран результатов -->
-        <section id="result-screen" class="hidden p-8 sm:p-10 text-center animate-fade-in">
-            <div id="result-emoji" class="text-6xl sm:text-7xl mb-4 inline-block animate-bounce">🏆</div>
-            
-            <span id="result-badge" class="inline-block px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800 mb-3">
-                Эко-эксперт
-            </span>
-
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
-                Квиз завершён!
-            </h2>
-            
-            <p id="result-message" class="text-slate-600 text-base sm:text-lg max-w-md mx-auto mb-8">
-                Отличный результат! Вы прекрасно знаете, как беречь энергию дома и в школе.
-            </p>
-
-            <!-- Карточки статистики -->
-            <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto mb-8">
-                <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
-                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Правильных ответов</div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600">
-                        <span id="final-score">0</span> <span class="text-lg text-slate-400 font-medium">/ 20</span>
-                    </div>
-                </div>
-                <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
-                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Точность</div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-sky-600">
-                        <span id="final-percent">0</span>%
-                    </div>
-                </div>
-            </div>
-
-            <button id="restart-btn" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-base shadow-lg shadow-emerald-500/25 transition-all cursor-pointer">
-                🔄 Пройти заново
-            </button>
-        </section>
-
-    </main>
-
-    <script>
-        /**
-         * База из 20 вопросов по теме экономии электроэнергии и тепла.
-         * Каждый вопрос имеет 3 варианта (а, б, в), индекс правильного ответа и пояснение.
-         */
-        const quizQuestions = [
-            {
-                question: "Какой бытовой прибор обычно тратит больше всего электроэнергии за месяц?",
-                options: [
-                    "Холодильник, работающий круглосуточно",
-                    "Зарядное устройство для смартфона",
-                    "Светодиодная настольная лампа"
-                ],
-                correct: 0,
-                explanation: "Холодильник работает 24 часа в сутки без перерывов, поэтому на него приходится до 25–30% всего расхода энергии в квартире."
-            },
-            {
-                question: "Какая лампочка потребляет меньше всего электричества при одинаковой яркости?",
-                options: [
-                    "Обычная лампа накаливания",
-                    "Светодиодная (LED) лампа",
-                    "Галогенная лампа"
-                ],
-                correct: 1,
-                explanation: "LED-лампы расходуют в 7–8 раз меньше энергии, чем лампы накаливания, и служат намного дольше."
-            },
-            {
-                question: "Как правильнее всего пользоваться электрочайником, чтобы экономить энергию?",
-                options: [
-                    "Всегда наливать полный чайник до максимальной отметки",
-                    "Кипятить одну и ту же воду по три раза подряд",
-                    "Наливать ровно столько воды, сколько нужно на один раз"
-                ],
-                correct: 2,
-                explanation: "Кипячение лишней воды тратит впустую много электроэнергии и времени — наливайте ровно на нужное количество чашек."
-            },
-            {
-                question: "Что происходит, если оставить зарядное устройство в розетке без телефона?",
-                options: [
-                    "Оно всё равно продолжает потреблять небольшое количество энергии",
-                    "Оно возвращает электричество обратно в сеть",
-                    "Оно автоматически отключается от сети на 100%"
-                ],
-                correct: 0,
-                explanation: "Даже без подключённого гаджета блок питания работает в режиме холостого хода и понемногу расходует электроэнергию."
-            },
-            {
-                question: "Как лучше проветривать комнату зимой, чтобы не терять тепло?",
-                options: [
-                    "Держать форточку приоткрытой весь день",
-                    "Открыть окно широко на 5–10 минут",
-                    "Включить обогреватель и открыть окно нараспашку"
-                ],
-                correct: 1,
-                explanation: "Быстрое сквозное проветривание за 5–10 минут обновляет воздух, но стены и мебель не успевают остыть."
-            },
-            {
-                question: "Что нужно сделать, выходя из пустой комнаты или класса даже на 10–15 минут?",
-                options: [
-                    "Оставить свет включённым, чтобы не щёлкать выключателем",
-                    "Включить дополнительный светильник",
-                    "Выключить свет"
-                ],
-                correct: 2,
-                explanation: "Выключение света при выходе из комнаты — самая простая и эффективная привычка для экономии энергии."
-            },
-            {
-                question: "Где на кухне лучше всего поставить холодильник для меньшего расхода электричества?",
-                options: [
-                    "Подальше от плиты, духовки и батареи отопления",
-                    "Вплотную к газовой или электрической плите",
-                    "Прямо под прямыми солнечными лучами у окна"
-                ],
-                correct: 0,
-                explanation: "Рядом с источниками тепла холодильнику приходится работать гораздо интенсивнее, чтобы поддерживать холод внутри."
-            },
-            {
-                question: "Почему не стоит ставить горячую кастрюлю с едой сразу в холодильник?",
-                options: [
-                    "От этого в холодильнике перегорит лампочка",
-                    "Холодильнику придётся тратить много энергии на охлаждение",
-                    "Еда от этого станет слишком солёной"
-                ],
-                correct: 1,
-                explanation: "Горячая пища сильно нагревает воздух внутри камеры, заставляя компрессор работать на полную мощность."
-            },
-            {
-                question: "Какой режим стирки помогает заметно сократить расход электроэнергии?",
-                options: [
-                    "Стирка при 90 °C ради пары футболок",
-                    "Двойной цикл полоскания и отжима каждый раз",
-                    "Стирка при температуре 30–40 °C с полной загрузкой"
-                ],
-                correct: 2,
-                explanation: "Около 80% энергии стиральная машина тратит именно на нагрев воды, поэтому стирка при 30–40 °C очень экономна."
-            },
-            {
-                question: "Что нужно регулярно очищать внутри электрочайника, чтобы он тратил меньше энергии?",
-                options: [
-                    "Накипь на нагревательном элементе и стенках",
-                    "Пластиковую ручку снаружи",
-                    "Шнур питания"
-                ],
-                correct: 0,
-                explanation: "Накипь плохо проводит тепло, из-за чего вода закипает дольше, а расход электричества растёт на 15–20%."
-            },
-            {
-                question: "Как уменьшить расход энергии от телевизора или компьютера на ночь?",
-                options: [
-                    "Просто выключить звук на пульте",
-                    "Полностью выключить прибор из сети или сетевым фильтром",
-                    "Оставить включённой заставку на экране"
-                ],
-                correct: 1,
-                explanation: "В режиме ожидания (standby) техника продолжает потреблять энергию круглосуточно."
-            },
-            {
-                question: "Какой цвет стен и потолка помогает лучше отражать свет и реже включать лампы?",
-                options: [
-                    "Тёмно-синий или графитовый",
-                    "Чёрный",
-                    "Светлый или белый"
-                ],
-                correct: 2,
-                explanation: "Светлые поверхности отражают до 70–80% дневного света, делая комнату заметно светлее без лишних ламп."
-            },
-            {
-                question: "Как можно сэкономить электроэнергию при глажке белья утюгом?",
-                options: [
-                    "Выключать утюг за пару минут до конца и доглаживать остаточным теплом",
-                    "Держать утюг включённым в розетку весь выходной день",
-                    "Гладить все вещи только на максимальной температуре"
-                ],
-                correct: 0,
-                explanation: "Подошва утюга долго сохраняет тепло после отключения — этого хватает, чтобы догладить несколько лёгких вещей."
-            },
-            {
-                question: "Как правильно пользоваться кондиционером летом, чтобы не тратить лишнюю энергию?",
-                options: [
-                    "Открывать окна нараспашку при включённом кондиционере",
-                    "Плотно закрывать окна и двери в охлаждаемой комнате",
-                    "Ставить минимальную температуру 16 °C на целый день"
-                ],
-                correct: 1,
-                explanation: "При открытых окнах кондиционер пытается охладить улицу и работает без остановки на максимальной мощности."
-            },
-            {
-                question: "Что произойдёт, если в пылесосе вовремя не чистить мешок или контейнер для пыли?",
-                options: [
-                    "Он станет работать тише и экономнее",
-                    "Расход энергии вообще не изменится",
-                    "Он будет хуже втягивать пыль и тратить больше энергии"
-                ],
-                correct: 2,
-                explanation: "Забитый фильтр или мешок создаёт сопротивление воздуху, из-за чего мотор перегревается и расходует больше тока."
-            },
-            {
-                question: "Как правильнее готовить на электроплите для экономии электричества?",
-                options: [
-                    "Накрывать кастрюлю крышкой и подбирать её по размеру конфорки",
-                    "Готовить в открытой кастрюле без крышки",
-                    "Ставить маленькую турку на самую большую конфорку"
-                ],
-                correct: 0,
-                explanation: "Закрытая крышка не даёт теплу улетучиваться, благодаря чему вода закипает в 2–3 раза быстрее."
-            },
-            {
-                question: "Зачем нужно периодически протирать лампочки и плафоны от пыли?",
-                options: [
-                    "Чтобы лампочка не шумела при включении",
-                    "Пыль задерживает до 20% света, и приходится включать больше ламп",
-                    "Это никак не влияет на яркость освещения"
-                ],
-                correct: 1,
-                explanation: "Слой пыли на плафонах заметно снижает освещённость комнаты при том же расходе электроэнергии."
-            },
-            {
-                question: "Как продлить время работы смартфона или ноутбука от одного заряда?",
-                options: [
-                    "Включить максимальную яркость экрана и фонарик",
-                    "Держать постоянно включёнными Bluetooth и GPS",
-                    "Уменьшить яркость экрана и закрыть лишние фоновые приложения"
-                ],
-                correct: 2,
-                explanation: "Экран — главный потребитель энергии в смартфоне, поэтому снижение яркости заметно экономит заряд."
-            },
-            {
-                question: "Какой источник энергии относится к возобновляемым и экологичным?",
-                options: [
-                    "Энергия солнца и ветра",
-                    "Сжигание каменного угля",
-                    "Сжигание мазута"
-                ],
-                correct: 0,
-                explanation: "Солнце и ветер — возобновляемые источники энергии, которые не истощаются и не загрязняют атмосферу выбросами."
-            },
-            {
-                question: "Что помогает лучше всего сохранять тепло в доме зимой без лишних затрат?",
-                options: [
-                    "Плотно закрытые длинными шторами батареи отопления",
-                    "Утеплённые окна без щелей и плотно закрытые двери",
-                    "Постоянно открытая форточка на кухне"
-                ],
-                correct: 1,
-                explanation: "Через щели в окнах и дверях уходит до 30–40% тепла, а открытые батареи свободно отдают тепло в комнату."
-            }
-        ];
-
-        // Буквенные обозначения вариантов
-        const optionLetters = ['а', 'б', 'в'];
-
-        // Состояние квиза
-        let currentQuestionIndex = 0;
-        let score = 0;
-        let answered = false;
-
-        // Элементы DOM
-        const bodyContainer = document.getElementById('body-container');
-        const quizHeader = document.getElementById('quiz-header');
-        const quizScreen = document.getElementById('quiz-screen');
-        const resultScreen = document.getElementById('result-screen');
-
-        const currentQNumEl = document.getElementById('current-q-num');
-        const scoreCountEl = document.getElementById('score-count');
-        const progressBarEl = document.getElementById('progress-bar');
-
-        const questionContainer = document.getElementById('question-container');
-        const questionTextEl = document.getElementById('question-text');
-        const optionsContainer = document.getElementById('options-container');
-
-        const feedbackBox = document.getElementById('feedback-box');
-        const feedbackIcon = document.getElementById('feedback-icon');
-        const feedbackTitle = document.getElementById('feedback-title');
-        const feedbackExplanation = document.getElementById('feedback-explanation');
-
-        const nextBtnContainer = document.getElementById('next-btn-container');
-        const nextBtn = document.getElementById('next-btn');
-        const nextBtnText = document.getElementById('next-btn-text');
-
-        const restartBtn = document.getElementById('restart-btn');
-
-        /**
-         * Запуск анимации конфетти при правильном ответе
-         */
-        function triggerSuccessConfetti() {
-            if (typeof confetti === 'function') {
-                confetti({
-                    particleCount: 75,
-                    spread: 70,
-                    origin: { y: 0.65 },
-                    colors: ['#10b981', '#34d399', '#38bdf8', '#fbbf24', '#a78bfa']
-                });
-            }
-        }
-
-        /**
-         * Запуск праздничного салюта конфетти на финальном экране
-         */
-        function triggerFinalConfetti() {
-            if (typeof confetti !== 'function') return;
-            const duration = 2000;
-            const end = Date.now() + duration;
-
-            (function frame() {
-                confetti({
-                    particleCount: 5,
-                    angle: 60,
-                    spread: 55,
-                    origin: { x: 0 },
-                    colors: ['#10b981', '#0ea5e9', '#f59e0b']
-                });
-                confetti({
-                    particleCount: 5,
-                    angle: 120,
-                    spread: 55,
-                    origin: { x: 1 },
-                    colors: ['#10b981', '#0ea5e9', '#f59e0b']
-                });
-
-                if (Date.now() < end) {
-                    requestAnimationFrame(frame);
-                }
-            }());
-        }
-
-        /**
-         * Отрисовка текущего вопроса и вариантов ответа
-         */
-        function renderQuestion() {
-            answered = false;
-            const qData = quizQuestions[currentQuestionIndex];
-
-            // Обновление шапки и прогресс-бара
-            currentQNumEl.textContent = currentQuestionIndex + 1;
-            scoreCountEl.textContent = score;
-            const progressPercent = ((currentQuestionIndex + 1) / quizQuestions.length) * 100;
-            progressBarEl.style.width = `${progressPercent}%`;
-
-            // Перезапуск анимации вопроса
-            questionContainer.classList.remove('animate-fade-in');
-            void questionContainer.offsetWidth; // trigger reflow
-            questionContainer.classList.add('animate-fade-in');
-
-            questionTextEl.textContent = `${currentQuestionIndex + 1}. ${qData.question}`;
-
-            // Скрываем фидбек и кнопку "Далее"
-            feedbackBox.classList.add('hidden');
-            nextBtnContainer.classList.add('hidden');
-
-            // Очищаем и создаём кнопки вариантов ответа (а, б, в)
-            optionsContainer.innerHTML = '';
-            qData.options.forEach((optionText, index) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'option-btn w-full text-left p-4 sm:p-4.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 flex items-center gap-3.5 cursor-pointer group';
-                btn.dataset.index = index;
-
-                btn.innerHTML = `
-                    <span class="option-letter flex-shrink-0 w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-emerald-100 group-hover:text-emerald-700 text-slate-700 font-bold text-base flex items-center justify-center uppercase transition-colors">
-                        ${optionLetters[index]}
-                    </span>
-                    <span class="option-label text-slate-800 font-medium text-base sm:text-lg leading-snug flex-1">
-                        ${optionText}
-                    </span>
-                    <span class="option-status text-xl opacity-0 transition-opacity"></span>
-                `;
-
-                btn.addEventListener('click', () => handleAnswer(index, btn));
-                optionsContainer.appendChild(btn);
-            });
-        }
-
-        /**
-         * Обработка выбора ответа пользователем
-         */
-        function handleAnswer(selectedIndex, selectedBtn) {
-            if (answered) return;
-            answered = true;
-
-            const qData = quizQuestions[currentQuestionIndex];
-            const isCorrect = selectedIndex === qData.correct;
-            const allButtons = optionsContainer.querySelectorAll('.option-btn');
-
-            // Блокируем все кнопки после выбора
-            allButtons.forEach((btn, idx) => {
-                btn.disabled = true;
-                btn.classList.remove('hover:border-emerald-400', 'hover:bg-emerald-50/40', 'cursor-pointer');
-                btn.classList.add('cursor-default');
-
-                const letterBadge = btn.querySelector('.option-letter');
-                const statusIcon = btn.querySelector('.option-status');
-
-                // Подсвечиваем правильный ответ зелёным в любом случае
-                if (idx === qData.correct) {
-                    btn.classList.remove('border-slate-200', 'bg-white');
-                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-2', 'ring-emerald-500/20');
-                    letterBadge.classList.remove('bg-slate-100', 'text-slate-700');
-                    letterBadge.classList.add('bg-emerald-500', 'text-white');
-                    statusIcon.textContent = '✅';
-                    statusIcon.classList.remove('opacity-0');
-                }
-            });
-
-            if (isCorrect) {
-                // Сценарий правильного ответа
-                score++;
-                scoreCountEl.textContent = score;
-
-                feedbackBox.className = 'mt-6 p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/90 text-emerald-950 animate-fade-in';
-                feedbackIcon.textContent = '🎉';
-                feedbackTitle.textContent = 'Правильно! Отличная работа!';
-                feedbackTitle.className = 'font-bold text-base sm:text-lg text-emerald-800';
-                feedbackExplanation.textContent = qData.explanation;
-
-                triggerSuccessConfetti();
-            } else {
-                // Сценарий неправильного ответа
-                const selectedLetter = selectedBtn.querySelector('.option-letter');
-                const selectedStatus = selectedBtn.querySelector('.option-status');
-
-                selectedBtn.classList.remove('border-slate-200', 'bg-white');
-                selectedBtn.classList.add('border-rose-500', 'bg-rose-50', 'animate-shake');
-                selectedLetter.classList.remove('bg-slate-100', 'text-slate-700');
-                selectedLetter.classList.add('bg-rose-500', 'text-white');
-                selectedStatus.textContent = '❌';
-                selectedStatus.classList.remove('opacity-0');
-
-                // Лёгкая красная вспышка по краям экрана вместо конфетти
-                bodyContainer.classList.remove('error-flash');
-                void bodyContainer.offsetWidth;
-                bodyContainer.classList.add('error-flash');
-
-                feedbackBox.className = 'mt-6 p-4 sm:p-5 rounded-2xl border border-rose-200 bg-rose-50/90 text-rose-950 animate-fade-in';
-                feedbackIcon.textContent = '💡';
-                feedbackTitle.textContent = 'Неправильно! Запомним на будущее:';
-                feedbackTitle.className = 'font-bold text-base sm:text-lg text-rose-800';
-                feedbackExplanation.textContent = qData.explanation;
-            }
-
-            // Показываем блок объяснения и кнопку перехода
-            feedbackBox.classList.remove('hidden');
-
-            if (currentQuestionIndex === quizQuestions.length - 1) {
-                nextBtnText.textContent = 'Показать результат';
-            } else {
-                nextBtnText.textContent = 'Следующий вопрос';
-            }
-            nextBtnContainer.classList.remove('hidden');
-        }
-
-        /**
-         * Переход к следующему вопросу или показ итогового экрана
-         */
-        nextBtn.addEventListener('click', () => {
-            if (currentQuestionIndex < quizQuestions.length - 1) {
-                currentQuestionIndex++;
-                renderQuestion();
-            } else {
-                showResults();
-            }
-        });
-
-        /**
-         * Отображение финального экрана результатов
-         */
-        function showResults() {
-            quizHeader.classList.add('hidden');
-            quizScreen.classList.add('hidden');
-            resultScreen.classList.remove('hidden');
-
-            const percent = Math.round((score / quizQuestions.length) * 100);
-            document.getElementById('final-score').textContent = score;
-            document.getElementById('final-percent').textContent = percent;
-
-            const resultEmoji = document.getElementById('result-emoji');
-            const resultBadge = document.getElementById('result-badge');
-            const resultMessage = document.getElementById('result-message');
-
-            if (score >= 17) {
-                resultEmoji.textContent = '🏆';
-                resultBadge.textContent = 'Мастер энергосбережения';
-                resultBadge.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800 mb-3';
-                resultMessage.textContent = 'Блестящий результат! Вы настоящий эко-эксперт и знаете все секреты экономии электроэнергии и тепла.';
-                triggerFinalConfetti();
-            } else if (score >= 12) {
-                resultEmoji.textContent = '🌟';
-                resultBadge.textContent = 'Продвинутый знаток';
-                resultBadge.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-bold bg-sky-100 text-sky-800 mb-3';
-                resultMessage.textContent = 'Очень хороший результат! Вы отлично разбираетесь в полезных привычках, а пару мелочей теперь точно запомните.';
-                triggerSuccessConfetti();
-            } else {
-                resultEmoji.textContent = '🌱';
-                resultBadge.textContent = 'Начинающий эко-герой';
-                resultBadge.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-bold bg-amber-100 text-amber-800 mb-3';
-                resultMessage.textContent = 'Хорошее начало! Теперь вы знаете много полезных лайфхаков, как беречь энергию дома и в школе. Попробуйте пройти ещё раз!';
-            }
-        }
-
-        /**
-         * Перезапуск квиза сначала
-         */
-        restartBtn.addEventListener('click', () => {
-            currentQuestionIndex = 0;
-            score = 0;
-            resultScreen.classList.add('hidden');
-            quizHeader.classList.remove('hidden');
-            quizScreen.classList.remove('hidden');
-            renderQuestion();
-        });
-
-        // Инициализация первого вопроса при загрузке страницы
-        window.addEventListener('DOMContentLoaded', renderQuestion);
-    </script>
+  list.appendChild(card);
+});
+</script>
 </body>
 </html>

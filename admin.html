@@ -24,43 +24,34 @@ input[type=file]{display:none}
 </head>
 <body>
 <h1>🎄 Новогодний музыкальный квиз</h1>
-<div class="sub">15 треков · ссылки на YouTube / поиск + быстрый запуск своего MP3</div>
+<div class="sub">15 треков · ссылки на YouTube / YouTube Music + свой MP3</div>
 <div class="list" id="list"></div>
 
 <script>
 const SONGS=[
- {title:"Звенит январская вьюга",artist:"ANNA ASTI",hint:"Про вьюгу и любовь",id:"Uj2w8b1q0yA"},
- {title:"Новогодняя песня",artist:"JONY, Егор Крид, The Limba, Влад А4",hint:"Коллаборация четырёх артистов",id:"2-_0LIGSQS8"},
- {title:"Новая новогодняя",artist:"VESNA305",hint:"Современный поп-хит",id:"Vb3kX4tGq1E"},
- {title:"Хлопья летят наверх",artist:"FEDUK",hint:"Про снег, который летит вверх",id:"ENAwnVMwxhM"},
- {title:"Новогодняя",artist:"Дискотека Авария",hint:"Самая популярная в VK Музыке",id:"1-bxBXOE368"},
- {title:"Снежинки",artist:"Минаева",hint:"Про снежинки за окном",id:""},
- {title:"Праздник к нам приходит",artist:"RASA",hint:"Про Новый год и Coca-Cola",id:"_TtiUFmXV3g"},
- {title:"Новогодние игрушки",artist:"Аркадий Хоралов",hint:"Свечи и хлопушки",id:"1wwa0BkKRhw"},
- {title:"Три белых коня",artist:"из «Чародеев»",hint:"Декабрь, январь, февраль",id:"eRB45a3gCb4"},
- {title:"Расскажи, Снегурочка",artist:"из «Ну, погоди!»",hint:"«Где была, где летала»",id:"lzhOncVP2-8"},
- {title:"В лесу родилась ёлочка",artist:"Большой детский хор",hint:"Дерево в лесу",id:"WoJe_M5hwSM"},
- {title:"Last Christmas",artist:"Wham!",hint:"Прошлое Рождество",id:"E8gmARGvPlI"},
- {title:"All I Want for Christmas Is You",artist:"Mariah Carey",hint:"Самая известная рождественская",id:"yXQViqx6GMY"},
- {title:"Jingle Bell Rock",artist:"Bobby Helms",hint:"Рок-версия про колокольчики",id:"itcMLwMEeMQ"},
- {title:"Happy New Year",artist:"ABBA",hint:"Пожелание счастливого Нового года",id:"3Uo0JAUWijM"}
+ {title:"Звенит январская вьюга",artist:"ANNA ASTI",hint:"Про вьюгу и любовь",url:"https://www.youtube.com/watch?v=LnVbWyaT2Yg"},
+ {title:"Новогодняя песня",artist:"JONY, Егор Крид, The Limba, Влад А4",hint:"Коллаборация четырёх артистов",url:"https://www.youtube.com/watch?v=2-_0LIGSQS8"},
+ {title:"Новая новогодняя",artist:"VESNA305",hint:"Современный поп-хит",url:"https://www.youtube.com/watch?v=NUIebI5-52w"},
+ {title:"Хлопья летят наверх",artist:"FEDUK",hint:"Про снег, который летит вверх",url:"https://www.youtube.com/watch?v=SkCsBCjcJwg"},
+ {title:"Новогодняя",artist:"Дискотека Авария",hint:"Самая популярная в VK Музыке",url:"https://www.youtube.com/watch?v=xviBEvbxgZ0"},
+ {title:"Снежинки",artist:"Минаева",hint:"Про снежинки за окном",url:"https://music.youtube.com/channel/UCcQFqz0niRUCp2fIZ-3MOmw"},
+ {title:"Праздник к нам приходит",artist:"RASA",hint:"Про Новый год и Coca-Cola",url:"https://music.youtube.com/playlist?list=PLpm0NtM3BvvPfC6gM2jmsXTPNQcn0Yt2m"},
+ {title:"Новогодние игрушки",artist:"Аркадий Хоралов",hint:"Свечи и хлопушки",url:"https://www.youtube.com/watch?v=MY3oy3EbAk4"},
+ {title:"Три белых коня",artist:"из «Чародеев»",hint:"Декабрь, январь, февраль",url:"https://www.youtube.com/watch?v=eRB45a3gCb4"},
+ {title:"Расскажи, Снегурочка",artist:"из «Ну, погоди!»",hint:"«Где была, где летала»",url:"https://www.youtube.com/watch?v=nStgCMLsDG0"},
+ {title:"В лесу родилась ёлочка",artist:"Большой детский хор",hint:"Дерево в лесу",url:"https://www.youtube.com/watch?v=BxA0mRSPqi4"},
+ {title:"Last Christmas",artist:"Wham!",hint:"Прошлое Рождество",url:"https://www.youtube.com/watch?v=E8gmARGvPlI"},
+ {title:"All I Want for Christmas Is You",artist:"Mariah Carey",hint:"Самая известная рождественская",url:"https://www.youtube.com/watch?v=yXQViqx6GMY"},
+ {title:"Jingle Bell Rock",artist:"Bobby Helms",hint:"Рок-версия про колокольчики",url:"https://www.youtube.com/watch?v=fyEAX7Cd3OE"},
+ {title:"Happy New Year",artist:"ABBA",hint:"Пожелание счастливого Нового года",url:"https://www.youtube.com/watch?v=3Uo0JAUWijM"}
 ];
 
 let currentAudio = null;
-
-function makeUrl(s){
-  if (s.id && s.id.length >= 10 && !s.id.startsWith("q1w2e3")) {
-    return `https://www.youtube.com/watch?v=${s.id}`;
-  }
-  const q = encodeURIComponent(`${s.artist} ${s.title}`);
-  return `https://www.youtube.com/results?search_query=${q}`;
-}
 
 const list = document.getElementById("list");
 SONGS.forEach((s, i) => {
   const card = document.createElement("div");
   card.className = "card";
-  const url = makeUrl(s);
 
   card.innerHTML = `
     <div class="num">${i + 1}</div>
@@ -68,7 +59,7 @@ SONGS.forEach((s, i) => {
       🎵 ${s.title} <span class="artist">— ${s.artist}</span>
       <div class="hint">Подсказка: ${s.hint}</div>
     </div>
-    <a class="btn" href="${url}" target="_blank" rel="noopener">↗ Открыть</a>
+    <a class="btn" href="${s.url}" target="_blank" rel="noopener">↗ Открыть</a>
     <label class="btn ghost">MP3<input type="file" accept="audio/*"></label>
     <div class="status"></div>
   `;

@@ -2,87 +2,588 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🎄 Музыкальный квиз — ссылки на треки</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ржавая тачка</title>
 <style>
-*{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;background:linear-gradient(180deg,#0b1a2b,#102845);color:#fff;padding:20px;margin:0;min-height:100vh}
-h1{text-align:center;margin:0 0 6px;font-size:26px}
-.sub{text-align:center;color:#9fd0ff;margin-bottom:20px;font-size:14px}
-.list{max-width:920px;margin:0 auto;display:grid;gap:10px}
-.card{background:#132a45;border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:36px 1fr auto auto;align-items:center;gap:10px}
-.num{font-size:20px;font-weight:bold;color:#7fd1ff;text-align:center}
-.name{font-size:15px;color:#cfe6ff}
-.artist{color:#9fd0ff;font-size:13px}
-.hint{color:#8ab9e6;font-size:12px;margin-top:3px}
-.btn{background:#2b7cff;color:#fff;text-decoration:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.btn.ghost{background:#2a4a70}
-.status{font-size:12px;color:#9fd0ff;grid-column:1/-1;display:none}
-.status.show{display:block}
-input[type=file]{display:none}
+  html, body {
+    position: fixed; inset: 0; margin: 0; padding: 0;
+    overflow: hidden; background: #1a1410;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none; overscroll-behavior: none;
+  }
+  canvas { display: block; }
 </style>
 </head>
 <body>
-<h1>🎄 Новогодний музыкальный квиз</h1>
-<div class="sub">15 треков · ссылки на YouTube / YouTube Music + свой MP3</div>
-<div class="list" id="list"></div>
-
+<canvas id="game"></canvas>
 <script>
-const SONGS=[
- {title:"Звенит январская вьюга",artist:"ANNA ASTI",hint:"Про вьюгу и любовь",url:"https://www.youtube.com/watch?v=LnVbWyaT2Yg"},
- {title:"Новогодняя песня",artist:"JONY, Егор Крид, The Limba, Влад А4",hint:"Коллаборация четырёх артистов",url:"https://www.youtube.com/watch?v=2-_0LIGSQS8"},
- {title:"Новая новогодняя",artist:"VESNA305",hint:"Современный поп-хит",url:"https://www.youtube.com/watch?v=NUIebI5-52w"},
- {title:"Хлопья летят наверх",artist:"FEDUK",hint:"Про снег, который летит вверх",url:"https://www.youtube.com/watch?v=SkCsBCjcJwg"},
- {title:"Новогодняя",artist:"Дискотека Авария",hint:"Самая популярная в VK Музыке",url:"https://www.youtube.com/watch?v=xviBEvbxgZ0"},
- {title:"Снежинки",artist:"Минаева",hint:"Про снежинки за окном",url:"https://music.youtube.com/channel/UCcQFqz0niRUCp2fIZ-3MOmw"},
- {title:"Праздник к нам приходит",artist:"RASA",hint:"Про Новый год и Coca-Cola",url:"https://music.youtube.com/playlist?list=PLpm0NtM3BvvPfC6gM2jmsXTPNQcn0Yt2m"},
- {title:"Новогодние игрушки",artist:"Аркадий Хоралов",hint:"Свечи и хлопушки",url:"https://www.youtube.com/watch?v=MY3oy3EbAk4"},
- {title:"Три белых коня",artist:"из «Чародеев»",hint:"Декабрь, январь, февраль",url:"https://www.youtube.com/watch?v=eRB45a3gCb4"},
- {title:"Расскажи, Снегурочка",artist:"из «Ну, погоди!»",hint:"«Где была, где летала»",url:"https://www.youtube.com/watch?v=nStgCMLsDG0"},
- {title:"В лесу родилась ёлочка",artist:"Большой детский хор",hint:"Дерево в лесу",url:"https://www.youtube.com/watch?v=BxA0mRSPqi4"},
- {title:"Last Christmas",artist:"Wham!",hint:"Прошлое Рождество",url:"https://www.youtube.com/watch?v=E8gmARGvPlI"},
- {title:"All I Want for Christmas Is You",artist:"Mariah Carey",hint:"Самая известная рождественская",url:"https://www.youtube.com/watch?v=yXQViqx6GMY"},
- {title:"Jingle Bell Rock",artist:"Bobby Helms",hint:"Рок-версия про колокольчики",url:"https://www.youtube.com/watch?v=fyEAX7Cd3OE"},
- {title:"Happy New Year",artist:"ABBA",hint:"Пожелание счастливого Нового года",url:"https://www.youtube.com/watch?v=3Uo0JAUWijM"}
-];
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
 
-let currentAudio = null;
+let W, H, DPR;
+const WORLD = { w: 2000, h: 1500 };
+let camX = 0, camY = 0;
 
-const list = document.getElementById("list");
-SONGS.forEach((s, i) => {
-  const card = document.createElement("div");
-  card.className = "card";
+let gameState = 'title';
+let gameOverReason = '';
 
-  card.innerHTML = `
-    <div class="num">${i + 1}</div>
-    <div class="name">
-      🎵 ${s.title} <span class="artist">— ${s.artist}</span>
-      <div class="hint">Подсказка: ${s.hint}</div>
-    </div>
-    <a class="btn" href="${s.url}" target="_blank" rel="noopener">↗ Открыть</a>
-    <label class="btn ghost">MP3<input type="file" accept="audio/*"></label>
-    <div class="status"></div>
-  `;
+let player = null;
+let car = null;
+let parts = [];
+let flyingParts = [];
+let scrap = [];
+let fuelCans = [];
+let obstacles = [];
+let particles = [];
+let groundDetails = [];
 
-  const input = card.querySelector("input[type=file]");
-  const status = card.querySelector(".status");
-  input.addEventListener("change", () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-    const audio = new Audio(URL.createObjectURL(file));
-    currentAudio = audio;
-    audio.play();
-    status.textContent = `Играет файл: ${file.name} (стоп через 15 сек)`;
-    status.classList.add("show");
-    setTimeout(() => {
-      audio.pause();
-      status.textContent = `Пауза после 15 сек (${file.name})`;
-    }, 15000);
-  });
+let score = 0;
+let fuel = 100;
+let hp = 100;
+let time = 0;
+let shake = 0;
+let transitionTimer = 0;
 
-  list.appendChild(card);
-});
-</script>
-</body>
-</html>
+const keys = {};
+let touchMode = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const joystick = { active: false, id: null, baseX: 0, baseY: 0, thumbX: 0, thumbY: 0, maxR: 70 };
+
+// ---------- HELPERS ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function isVisible(x, y, r) {
+  return x + r > camX && x - r < camX + W && y + r > camY && y - r < camY + H;
+}
+
+function spawnParticles(x, y, count, color, speed = 180) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.3 + Math.random());
+    const life = 0.3 + Math.random() * 0.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      life, maxLife: life,
+      color,
+      size: 2 + Math.random() * 3
+    });
+  }
+}
+
+function carPartOffset(id) {
+  const offsets = {
+    wheel_fl: { x: 28, y: -28 },
+    wheel_fr: { x: 28, y: 28 },
+    wheel_rl: { x: -28, y: -28 },
+    wheel_rr: { x: -28, y: 28 },
+    engine: { x: 20, y: 0 }
+  };
+  return offsets[id] || { x: 0, y: 0 };
+}
+
+function carPartWorldPos(id) {
+  const o = carPartOffset(id);
+  const cos = Math.cos(car.angle);
+  const sin = Math.sin(car.angle);
+  return {
+    x: car.x + o.x * cos - o.y * sin,
+    y: car.y + o.x * sin + o.y * cos
+  };
+}
+
+// ---------- RESIZE ----------
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  updateCamera(1);
+}
+
+// ---------- RESET ----------
+function resetGame() {
+  gameState = 'walk';
+  gameOverReason = '';
+  score = 0;
+  fuel = 100;
+  hp = 100;
+  time = 0;
+  shake = 0;
+  transitionTimer = 0;
+
+  car = {
+    x: WORLD.w / 2,
+    y: WORLD.h / 2,
+    angle: 0,
+    vx: 0,
+    vy: 0,
+    parts: new Set()
+  };
+
+  player = {
+    x: car.x + 70,
+    y: car.y + 50,
+    r: 12,
+    speed: 230,
+    angle: 0
+  };
+
+  const partDefs = [
+    { id: 'wheel_fl', type: 'wheel', label: 'Колесо' },
+    { id: 'wheel_fr', type: 'wheel', label: 'Колесо' },
+    { id: 'wheel_rl', type: 'wheel', label: 'Колесо' },
+    { id: 'wheel_rr', type: 'wheel', label: 'Колесо' },
+    { id: 'engine', type: 'engine', label: 'Двигатель' }
+  ];
+
+  const partPositions = [
+    { x: 250, y: 250 },
+    { x: WORLD.w - 250, y: 250 },
+    { x: 250, y: WORLD.h - 250 },
+    { x: WORLD.w - 250, y: WORLD.h - 250 },
+    { x: WORLD.w / 2, y: 200 }
+  ];
+
+  parts = partDefs.map((def, i) => ({
+    ...def,
+    x: partPositions[i].x,
+    y: partPositions[i].y,
+    collected: false,
+    phase: Math.random() * 6
+  }));
+
+  flyingParts = [];
+
+  scrap = [];
+  for (let i = 0; i < 40; i++) {
+    scrap.push({
+      x: 100 + Math.random() * (WORLD.w - 200),
+      y: 100 + Math.random() * (WORLD.h - 200),
+      value: 1 + Math.floor(Math.random() * 5),
+      collected: false,
+      respawnTimer: 0,
+      phase: Math.random() * 6
+    });
+  }
+
+  fuelCans = [];
+  for (let i = 0; i < 10; i++) {
+    fuelCans.push({
+      x: 100 + Math.random() * (WORLD.w - 200),
+      y: 100 + Math.random() * (WORLD.h - 200),
+      collected: false,
+      respawnTimer: 0,
+      phase: Math.random() * 6
+    });
+  }
+
+  obstacles = [];
+  for (let i = 0; i < 15; i++) {
+    let x, y, tries = 0;
+    do {
+      x = 100 + Math.random() * (WORLD.w - 200);
+      y = 100 + Math.random() * (WORLD.h - 200);
+    } while (Math.hypot(x - car.x, y - car.y) < 320 && tries++ < 25);
+    obstacles.push({
+      x, y,
+      r: 18 + Math.random() * 18,
+      type: Math.random() < 0.5 ? 'rock' : 'barrel',
+      hitCooldown: 0
+    });
+  }
+
+  groundDetails = [];
+  for (let i = 0; i < 120; i++) {
+    groundDetails.push({
+      x: Math.random() * WORLD.w,
+      y: Math.random() * WORLD.h,
+      r: 15 + Math.random() * 35,
+      type: Math.random() < 0.5 ? 'dirt' : 'grass'
+    });
+  }
+
+  particles = [];
+  camX = 0;
+  camY = 0;
+  joystick.active = false;
+  joystick.id = null;
+
+  updateCamera(1);
+}
+
+// ---------- INPUT ----------
+function getMoveDir() {
+  if (joystick.active) {
+    let dx = joystick.thumbX - joystick.baseX;
+    let dy = joystick.thumbY - joystick.baseY;
+    const len = Math.hypot(dx, dy);
+    if (len > joystick.maxR) {
+      dx = dx / len * joystick.maxR;
+      dy = dy / len * joystick.maxR;
+      joystick.thumbX = joystick.baseX + dx;
+      joystick.thumbY = joystick.baseY + dy;
+    }
+    const norm = Math.hypot(dx, dy);
+    if (norm < 12) return { x: 0, y: 0 };
+    return { x: dx / norm, y: dy / norm };
+  }
+
+  let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return { x: 0, y: 0 };
+  return { x: dx / len, y: dy / len };
+}
+
+// ---------- UPDATE ----------
+function update(dt) {
+  if (gameState === 'title' || gameState === 'gameover') {
+    updateParticles(dt);
+    return;
+  }
+
+  time += dt;
+  if (transitionTimer > 0) transitionTimer -= dt;
+
+  if (gameState === 'walk') updateWalk(dt);
+  else if (gameState === 'drive') updateDrive(dt);
+
+  updateParticles(dt);
+  updateCamera(dt);
+  shake = Math.max(0, shake - dt * 25);
+}
+
+function updateWalk(dt) {
+  const mv = getMoveDir();
+  if (Math.hypot(mv.x, mv.y) > 0) {
+    player.angle = Math.atan2(mv.y, mv.x);
+  }
+  player.x += mv.x * player.speed * dt;
+  player.y += mv.y * player.speed * dt;
+
+  player.x = Math.max(20, Math.min(WORLD.w - 20, player.x));
+  player.y = Math.max(20, Math.min(WORLD.h - 20, player.y));
+
+  // part pickup
+  for (const p of parts) {
+    if (p.collected) continue;
+    const d = Math.hypot(p.x - player.x, p.y - player.y);
+    if (d < 45) {
+      p.collected = true;
+      flyingParts.push({
+        x: p.x, y: p.y, curX: p.x, curY: p.y,
+        id: p.id, type: p.type, t: 0
+      });
+      spawnParticles(p.x, p.y, 12, '#ffd43b', 150);
+      shake = Math.max(shake, 3);
+    }
+  }
+
+  // flying parts to car
+  for (let i = flyingParts.length - 1; i >= 0; i--) {
+    const fp = flyingParts[i];
+    fp.t += dt * 1.6;
+
+    const dest = carPartWorldPos(fp.id);
+    const t = Math.min(1, fp.t);
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    fp.curX = fp.x + (dest.x - fp.x) * eased;
+    fp.curY = fp.y + (dest.y - fp.y) * eased;
+
+    if (fp.t >= 1) {
+      car.parts.add(fp.id);
+      spawnParticles(dest.x, dest.y, 8, '#3dff8b', 100);
+      shake = Math.max(shake, 3);
+      flyingParts.splice(i, 1);
+
+      if (car.parts.size === 5) {
+        gameState = 'drive';
+        transitionTimer = 1.6;
+        spawnParticles(car.x, car.y, 40, '#3dff8b', 300);
+        shake = Math.max(shake, 10);
+        car.vx = 0;
+        car.vy = 0;
+      }
+    }
+  }
+}
+
+function updateDrive(dt) {
+  const mv = getMoveDir();
+
+  const accel = 1000;
+  car.vx += mv.x * accel * dt;
+  car.vy += mv.y * accel * dt;
+
+  const friction = Math.pow(0.92, dt * 60);
+  car.vx *= friction;
+  car.vy *= friction;
+
+  const maxSpeed = 420;
+  const spd = Math.hypot(car.vx, car.vy);
+  if (spd > maxSpeed) {
+    car.vx = car.vx / spd * maxSpeed;
+    car.vy = car.vy / spd * maxSpeed;
+  }
+
+  car.x += car.vx * dt;
+  car.y += car.vy * dt;
+
+  if (car.x < 40) { car.x = 40; car.vx *= -0.5; }
+  if (car.x > WORLD.w - 40) { car.x = WORLD.w - 40; car.vx *= -0.5; }
+  if (car.y < 40) { car.y = 40; car.vy *= -0.5; }
+  if (car.y > WORLD.h - 40) { car.y = WORLD.h - 40; car.vy *= -0.5; }
+
+  if (spd > 20) {
+    const targetAngle = Math.atan2(car.vy, car.vx);
+    let diff = targetAngle - car.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    car.angle += diff * Math.min(1, dt * 8);
+  }
+
+  // fuel drain
+  const drain = 0.6 + (spd / maxSpeed) * 1.2;
+  fuel -= drain * dt;
+
+  if (fuel <= 0) {
+    fuel = 0;
+    gameOver('Бензин кончился');
+    return;
+  }
+
+  // scrap
+  for (const s of scrap) {
+    if (s.collected) continue;
+    if (Math.hypot(s.x - car.x, s.y - car.y) < 35) {
+      s.collected = true;
+      score += s.value;
+      spawnParticles(s.x, s.y, 6, '#3dff8b', 120);
+      s.respawnTimer = 5;
+    }
+  }
+  for (const s of scrap) {
+    if (s.collected) {
+      s.respawnTimer -= dt;
+      if (s.respawnTimer <= 0) {
+        s.collected = false;
+        s.x = 100 + Math.random() * (WORLD.w - 200);
+        s.y = 100 + Math.random() * (WORLD.h - 200);
+        s.value = 1 + Math.floor(Math.random() * 5);
+      }
+    }
+  }
+
+  // fuel cans
+  for (const f of fuelCans) {
+    if (f.collected) continue;
+    if (Math.hypot(f.x - car.x, f.y - car.y) < 35) {
+      f.collected = true;
+      fuel = Math.min(100, fuel + 35);
+      spawnParticles(f.x, f.y, 10, '#ffd43b', 150);
+      f.respawnTimer = 12;
+    }
+  }
+  for (const f of fuelCans) {
+    if (f.collected) {
+      f.respawnTimer -= dt;
+      if (f.respawnTimer <= 0) {
+        f.collected = false;
+        f.x = 100 + Math.random() * (WORLD.w - 200);
+        f.y = 100 + Math.random() * (WORLD.h - 200);
+      }
+    }
+  }
+
+  // obstacles
+  for (const o of obstacles) {
+    if (o.hitCooldown > 0) o.hitCooldown -= dt;
+    const d = Math.hypot(o.x - car.x, o.y - car.y);
+    if (d < o.r + 30 && o.hitCooldown <= 0) {
+      hp -= 8;
+      o.hitCooldown = 1;
+      shake = Math.max(shake, 8);
+      spawnParticles(o.x, o.y, 10, '#ff3b6b', 200);
+
+      const dx = car.x - o.x;
+      const dy = car.y - o.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      car.vx += (dx / dist) * 350;
+      car.vy += (dy / dist) * 350;
+
+      if (hp <= 0) {
+        hp = 0;
+        gameOver('Машина разбита');
+        return;
+      }
+    }
+  }
+}
+
+function gameOver(reason) {
+  gameState = 'gameover';
+  gameOverReason = reason;
+  spawnParticles(car.x, car.y, 40, '#ff3b6b', 300);
+  joystick.active = false;
+  joystick.id = null;
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.95;
+    p.vy *= 0.95;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function updateCamera(dt) {
+  const target = (gameState === 'drive' || gameState === 'gameover') ? car : player;
+  if (!target) return;
+
+  let tx = target.x - W / 2;
+  let ty = target.y - H / 2;
+
+  const t = Math.min(1, dt * 6);
+  camX += (tx - camX) * t;
+  camY += (ty - camY) * t;
+
+  if (WORLD.w <= W) camX = (WORLD.w - W) / 2;
+  else camX = Math.max(0, Math.min(WORLD.w - W, camX));
+
+  if (WORLD.h <= H) camY = (WORLD.h - H) / 2;
+  else camY = Math.max(0, Math.min(WORLD.h - H, camY));
+}
+
+// ---------- DRAW ----------
+function draw() {
+  ctx.fillStyle = '#1a1410';
+  ctx.fillRect(0, 0, W, H);
+
+  if (gameState === 'title') {
+    drawTitle();
+    return;
+  }
+
+  ctx.save();
+
+  ctx.translate(-camX, -camY);
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
+
+  drawGround();
+
+  for (const g of groundDetails) {
+    if (!isVisible(g.x, g.y, g.r)) continue;
+    if (g.type === 'dirt') {
+      ctx.fillStyle = 'rgba(60, 45, 25, 0.55)';
+    } else {
+      ctx.fillStyle = 'rgba(60, 90, 40, 0.45)';
+    }
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawObstacles();
+  drawScrap();
+  drawFuelCans();
+
+  if (gameState === 'walk') {
+    drawParts();
+  }
+
+  drawCar();
+
+  if (gameState === 'walk') {
+    drawPlayer();
+  }
+
+  drawFlyingParts();
+  drawParticles();
+
+  ctx.restore();
+
+  // joystick
+  if (joystick.active) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(joystick.baseX, joystick.baseY, joystick.maxR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.65;
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    ctx.arc(joystick.thumbX, joystick.thumbY, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawHUD();
+
+  if (transitionTimer > 0) drawTransition();
+  if (gameState === 'gameover') drawGameOver();
+}
+
+function drawGround() {
+  ctx.fillStyle = '#3a3020';
+  ctx.fillRect(0, 0, WORLD.w, WORLD.h);
+
+  ctx.strokeStyle = 'rgba(100, 80, 50, 0.18)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < WORLD.w; x += 100) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, WORLD.h);
+    ctx.stroke();
+  }
+  for (let y = 0; y < WORLD.h; y += 100) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(WORLD.w, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#8B4513';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(0, 0, WORLD.w, WORLD.h);
+}
+
+function drawObstacles() {
+  for (const o of obstacles) {
+    if (!isVisible(o.x, o.y, o.r + 20)) continue;
+
+    if (o.type === 'rock') {
+      ctx.fillStyle = '#555';
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#777';
+      ctx.beginPath();
+      ctx.arc(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.4, 0, Math.PI * 
